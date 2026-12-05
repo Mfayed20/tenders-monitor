@@ -1,0 +1,96 @@
+{
+ "version": 1,
+ "generated_at": "2026-12-05T13:23:33.600744+00:00",
+ "status": "partial_failure",
+ "sources": [
+  {
+   "site": "Etimad",
+   "status": "ok",
+   "raw_count": 216,
+   "matched_count": 0,
+   "error": ""
+  },
+  {
+   "site": "KSATendersGate",
+   "status": "partial_failure",
+   "raw_count": 0,
+   "matched_count": 0,
+   "error": "Failed to fetch KSAGate API page 2: HTTPStatusError: Client error '404 Not Found' for url 'https://ksatendersgate.com/wp-json/wp/v2/tenders?per_page=100&page=2'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404 | Failed to fetch KSAGate API page 3: HTTPStatusError: Client error '404 Not Found' for url 'https://ksatendersgate.com/wp-json/wp/v2/tenders?per_page=100&page=3'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404 | Failed to fetch KSAGate API page 1: HTTPStatusError: Client error '404 Not Found' for url 'https://ksatendersgate.com/wp-json/wp/v2/tenders?per_page=100&page=1'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404"
+  },
+  {
+   "site": "METenders",
+   "status": "ok",
+   "raw_count": 15,
+   "matched_count": 0,
+   "error": ""
+  },
+  {
+   "site": "TenderSA",
+   "status": "partial_failure",
+   "raw_count": 0,
+   "matched_count": 0,
+   "error": "TenderSA returned no tenders"
+  },
+  {
+   "site": "TendersInfo",
+   "status": "partial_failure",
+   "raw_count": 0,
+   "matched_count": 0,
+   "error": "TendersInfo returned no tenders"
+  },
+  {
+   "site": "TendersOnTime",
+   "status": "ok",
+   "raw_count": 100,
+   "matched_count": 0,
+   "error": ""
+  }
+ ],
+ "tenders": [
+  {
+   "key": "TendersInfo:540898611",
+   "site": "TendersInfo",
+   "ref": "540898611",
+   "title": "Insurance And Installation Of Tires And Batteries For University Vehicles Through Approved External Maintenance Centers, In Addition To Supplying Tires And Batteries For The Universitys Electric Vehicles (golf).",
+   "link": "https://www.tendersinfo.com/tenders_details/insurance-installation-tires-batteries-university-vehicles-540898611",
+   "published": "2026-12-02T00:00:00+03:00",
+   "closes": "2026-12-16T00:00:00+03:00",
+   "company": "Climatech",
+   "keywords": "electric vehicle",
+   "agency": "",
+   "activity": "",
+   "description": "Plastic And Rubber | Saudi Arabia | Tender Authority:KING SAUD UNIVERSITY",
+   "first_seen": "2026-12-03T01:53:14.039779+03:00"
+  },
+  {
+   "key": "TendersOnTime:153295828",
+   "site": "TendersOnTime",
+   "ref": "153295828",
+   "title": "Providing and Installing Tires and Batteries for University Vehicles through Approved External Maintenance Centers, in Addition to Supplying Tires and Batteries for University Electric Vehicles (Golf).",
+   "link": "https://www.tendersontime.com/tenders-details/providing-and-installing-tires-and-batteries-university-vehicles-through-approved-external-maintenan-9231bd4/",
+   "published": "",
+   "closes": "2026-12-16T00:00:00+03:00",
+   "company": "Climatech",
+   "keywords": "electric vehicle",
+   "agency": "",
+   "activity": "",
+   "description": "",
+   "first_seen": "2026-12-01T17:57:45.183844+03:00"
+  },
+  {
+   "key": "KSATendersGate:https://ksatendersgate.com/tenders/h-ah-hr422309-supply-of-wall-mounted-charging-stations-with-integrated-charging-cables-in-the-rest-area-of-king-abdulaziz-hospital-in-al-ahsa-affiliated-with-the-ministry-of-nationa/",
+   "site": "KSATendersGate",
+   "ref": "",
+   "title": "H-AH-HR422309 Supply of wall-mounted charging stations with integrated charging cables in the rest area of ​​King Abdulaziz Hospital in Al-Ahsa, affiliated with the Ministry of National Guard Health Affairs",
+   "link": "https://ksatendersgate.com/tenders/h-ah-hr422309-supply-of-wall-mounted-charging-stations-with-integrated-charging-cables-in-the-rest-area-of-king-abdulaziz-hospital-in-al-ahsa-affiliated-with-the-ministry-of-nationa/",
+   "published": "2026-10-11T10:46:23+03:00",
+   "closes": "",
+   "company": "Climatech",
+   "keywords": "charging station",
+   "agency": "",
+   "activity": "",
+   "description": "",
+   "first_seen": "2026-10-29T18:06:57.526693+03:00"
+  }
+ ]
+}
