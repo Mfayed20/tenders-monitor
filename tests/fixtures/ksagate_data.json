@@ -1,0 +1,36 @@
+{
+  "updated": "2026-12-18",
+  "count": 2,
+  "records": [
+    [
+      "GTG-SA-EV001",
+      "ruh",
+      "energy",
+      "government",
+      "توريد وتركيب محطات شحن السيارات الكهربائية",
+      "Supply and installation of EV charging stations",
+      "نشر شواحن عامة",
+      "Public EV charger deployment",
+      "أمانة منطقة الرياض",
+      "Riyadh Municipality",
+      "2026-12-18",
+      "2027-01-15",
+      ""
+    ],
+    [
+      "GTG-SA-COPYDATE",
+      "jed",
+      "operations",
+      "private",
+      "صيانة أسطول كهربائي",
+      "Electric fleet maintenance",
+      "",
+      "",
+      "شركة النقل",
+      "Transport Co",
+      "2027-01-20",
+      "2027-01-20",
+      ""
+    ]
+  ]
+}

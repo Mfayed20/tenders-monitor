@@ -1,0 +1,18 @@
+{
+  "_embedded": {
+    "results": [
+      {
+        "_id": "4995d3d267344999bbdd8984632f16d7",
+        "solicitationNumber": "19SA4027Q0001",
+        "title": "EV Charging Infrastructure Upgrade at Consulate Parking",
+        "type": { "value": "Solicitation" },
+        "publishDate": "2026-12-08T12:59:23+00:00",
+        "responseDate": "2027-01-15T14:00:00+00:00",
+        "organizationHierarchy": [
+          { "name": "STATE, DEPARTMENT OF" },
+          { "name": "AMERICAN CONSULATE JEDDAH" }
+        ]
+      }
+    ]
+  }
+}

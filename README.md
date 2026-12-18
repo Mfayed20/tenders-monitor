@@ -1,78 +1,67 @@
 # KSA EV Tender Monitor
 
-A daily scraper that monitors Saudi Arabia tender websites for EV-related opportunities, filters results by keyword, and sends Telegram alerts.
+A fast, zero-browser TypeScript / Node.js 22 monitor that scrapes 9 verified Saudi Arabia tender sources concurrently over plain HTTPS, classifies EV opportunities in Arabic and English, publishes a versioned JSON feed for `climatech-crm`, writes audit CSVs, and sends Telegram alerts.
 
 Built for two companies:
-- **Climatech Charger** — EV chargers, installation, infrastructure, CPO
-- **EVS** — fleet maintenance, service, repair, management
+- **Climatech Charger** — EV chargers, installation, infrastructure, CPO/CPMS
+- **EVS** — EV fleet maintenance, service, repair, diagnostics, battery & spare parts
 
 ## How It Works
 
-1. Scrapes 6 tender sources concurrently (HTTP-based) or via headless browser (JS-heavy sites)
-2. Filters tenders by precision-first EV business rules in English and Arabic
-3. Uses company-specific matching for Climatech Charger and EVS so generic electrical, software, and non-EV supply tenders do not trigger alerts
-4. Deduplicates against previously seen tenders (SQLite)
-5. Writes results to a latest-run daily snapshot CSV and a cumulative master CSV
-6. Sends a Telegram digest to the configured chat only when new matches are found
+1. Scrapes all 9 verified Saudi tender sources concurrently over plain HTTPS (zero Chromium / zero Playwright) with per-hop redirect host allowlisting (SSRF guard) and 5 MB response caps
+2. Filters tenders in a single pass using pre-compiled Arabic + English EV rules (`config/keywords.yaml`) and conservative date windows
+3. Publishes all currently open matches to `feed/tenders.json` on the `tender-feed` branch for `climatech-crm` (sticky 60-day merge, independent of Telegram dedup)
+4. Batch-deduplicates against SQLite (`output/seen_tenders.db`, built-in `node:sqlite`) and writes daily + cumulative CSVs with formula-injection neutralization
+5. Sends a Telegram HTML digest only when new unseen matches are found, deferring `mark_seen` until delivery succeeds
 
-## Sources
+## Active Sources (9)
 
-| Scraper | Site |
-|---|---|
-| Etimad | etimad.sa |
-| KSA Gate | ksagate.com |
-| Tenders.sa | tenders.sa |
-| TendersInfo | tendersinfo.com |
-| ME Tenders | metenders.net |
-| Tenders on Time | tendersontime.com |
+| Scraper | Site | Transport |
+|---|---|---|
+| Etimad | tenders.etimad.sa | Plain HTTPS JSON API (cookie-jar sequential with `X-Rate-Limit-*` pacing) |
+| KSATendersGate | ksatendersgate.com | Plain HTTPS JSON (`/data/tenders.json`) |
+| TenderSA | tendersa.com | Plain HTTPS HTML (`/Default.aspx`, `robots.txt`-compliant) |
+| TendersInfo | tendersinfo.com | Plain HTTPS DataTables POST API (`country_code=SA`, bounded concurrency) |
+| TendersOnTime | tendersontime.com | Plain HTTPS POST API (batched concurrency + HTML fallback) |
+| NextBidSA | nextbidsa.com | Plain HTTPS SSR sector pages (direct Etimad links, 8 priority sectors) |
+| GlobalTenders | globaltenders.com | Plain HTTPS Schema.org Event listings (7 Saudi/sector pages) |
+| BidDetail | biddetail.com | Plain HTTPS HTML (5 Saudi/sector pages, bounded concurrency) |
+| SAMGov | sam.gov | Plain HTTPS official HAL JSON API (active US Embassy/Consulate/DoD solicitations in KSA) |
+
+*(Legacy `METenders` was removed after live verification showed zero dates, paywalled demo-request links, and broken ASP markup.)*
 
 ## Setup
 
-**1. Clone and create virtual environment**
-```bash
-git clone https://github.com/Mfayed20/tenders-monitor.git
-cd tenders-monitor
-python -m venv venv
-source venv/bin/activate      # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-playwright install chromium
-```
+Requires **Node.js 22.13+**.
 
-**2. Configure environment**
 ```bash
+npm ci
+npm run build
 cp .env.example .env
 ```
 
-Edit `.env` with your Telegram bot details:
-```env
-TELEGRAM_BOT_TOKEN=your-bot-token
-TELEGRAM_CHAT_ID=your-chat-id
-```
-
-To get these values:
-1. Create a bot with `@BotFather` and copy the bot token
-2. Send a message to the bot
-3. Open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy your `chat_id`
+Edit `.env` with your Telegram bot credentials (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
 
 ## Usage
 
 ```bash
-# Full run: scrape + filter + CSV + Telegram when matches are found
-python main.py
+# Full run: scrape + filter + CSV + feed + Telegram when new matches are found
+npm start
+
+# Dry run without Telegram sends, master CSV append, or dedup writes
+npm start -- --dry-run --no-telegram
 
 # Purge dedup records older than 90 days
-python main.py --purge
+npm start -- --purge
 
-# Inspect a run without sending Telegram or marking tenders as seen
-python main.py --dry-run --no-telegram
+# Send a Telegram smoke-test message
+npm start -- --telegram-test
 
-# Override runtime paths/windows
-python main.py --output-dir output --seen-db output/seen_tenders.db --run-window-hours 720 --close-window-days 365
+# Override runtime paths or disable specific sources
+npm start -- --output-dir output --seen-db output/seen_tenders.db --disable-scraper BidDetail,TenderSA
 ```
 
 ### Runtime Configuration
-
-Each CLI option can also be configured through environment variables:
 
 | Setting | CLI | Environment |
 |---|---|---|
@@ -84,87 +73,53 @@ Each CLI option can also be configured through environment variables:
 | Disabled scrapers | `--disable-scraper` | `TENDER_DISABLED_SCRAPERS` |
 | Telegram enabled | `--no-telegram` | `TENDER_TELEGRAM_ENABLED=false` |
 | Dry run | `--dry-run` | `TENDER_DRY_RUN=true` |
+| CRM feed path | — | `TENDER_FEED_PATH` |
 
-`--disable-scraper` accepts site names such as `Etimad`, `TenderSA`, or `TendersInfo`; it can be repeated or comma-separated.
-
-## Matching Rules
-
-- `Climatech Charger` focuses on EV charging, installation, and charging infrastructure tenders.
-- `EVS` focuses on EV fleet and vehicle service work such as maintenance, repair, diagnostics, firmware, battery-module work, workshops, bodywork, and spare parts.
-- Matching is intentionally strict: generic electrical-material tenders like `مواد كهربائية`, `قواطع`, generic software-development work, and non-EV energy-storage infrastructure should not alert.
-- Keyword rules are maintained in `config/keywords.yaml`, with matcher logic in `utils/keywords.py`.
-
-## Testing
-
-Install development dependencies in the virtual environment:
+## Development & Verification
 
 ```bash
-python -m pip install -r requirements-dev.txt
+npm run typecheck
+npm run lint
+npm test
+npm audit --omit=dev
 ```
-
-Run the regression checks:
-
-```bash
-python -m compileall -q .
-python -m ruff check .
-python -m pytest -q
-```
-
-## Output
-
-All output is saved to the `output/` directory (gitignored):
-
-| File | Description |
-|---|---|
-| `tenders_YYYY-MM-DD.csv` | Latest-run daily snapshot of matched tenders |
-| `all_tenders.csv` | Cumulative master CSV |
-| `seen_tenders.db` | SQLite dedup database |
-| `tender_monitor.log` | Run logs |
-| `run_summary.json` | Machine-readable run status, scraper stats, filter diagnostics, outputs, and Telegram result |
 
 ## Project Structure
 
-```
+```text
 tenders-monitor/
-├── main.py                  # Entry point and pipeline
-├── requirements.txt
-├── .env.example
-├── scrapers/
-│   ├── base.py              # Tender dataclass and base scraper
-│   ├── etimad.py
-│   ├── ksagate.py
-│   ├── metenders.py
-│   ├── tendersa.py
-│   ├── tendersinfo.py
-│   └── tendersontime.py
-└── utils/
-    ├── dates.py             # Date parsing and filtering
-    ├── dedup.py             # SQLite deduplication
-    ├── keywords.py          # EV keyword matching (EN + AR)
-    └── telegram_notifier.py # Telegram digest sender
-```
-
-## Automating Daily Runs
-
-Use a cron job (Linux/Mac) or Task Scheduler (Windows) to run daily:
-
-```bash
-# Run every day at 8:00 AM
-0 8 * * * cd /path/to/tenders-monitor && venv/bin/python main.py
+├── config/
+│   └── keywords.yaml        # Single source of truth for EN + AR EV rules
+├── src/
+│   ├── cli.ts               # CLI entry point & settings parsing
+│   ├── models.ts            # Domain types & CRM FeedPayload contract
+│   ├── pipeline.ts          # Concurrent orchestration, single-pass filter, summary
+│   ├── http.ts              # Safe HTTPS fetch (SSRF redirect guard, 5 MB cap, Retry-After)
+│   ├── keywords.ts          # Pre-compiled stem-prefilter ES2024 RegExp matcher
+│   ├── dates.ts             # Arabic/English/ISO/day-first date parser & KSA formatting
+│   ├── dedup.ts             # Batch SQLite dedup store (node:sqlite)
+│   ├── feed.ts              # CRM tender-feed v1 builder, sticky merge, atomic write
+│   ├── csv.ts               # Daily + cumulative CSV writer with formula escaping
+│   ├── telegram.ts          # Telegram HTML digest sender with token redaction
+│   ├── logger.ts            # Structured stdout/file logger
+│   └── scrapers/
+│       ├── index.ts         # Scraper registry & name resolution (9 sources)
+│       ├── base.ts          # BaseScraper, HTTPS URL validation, Saudi/HTML helpers
+│       ├── etimad.ts
+│       ├── ksagate.ts
+│       ├── tendersa.ts
+│       ├── tendersinfo.ts
+│       ├── tendersontime.ts
+│       ├── nextbidsa.ts
+│       ├── globaltenders.ts
+│       ├── biddetail.ts
+│       └── samgov.ts
+└── tests/
+    ├── fixtures/            # Real portal payload fixtures
+    └── *.test.ts            # Behavioral, contract, and security test suite
 ```
 
 ## GitHub Actions
 
-This repo includes:
-
-- `.github/workflows/ci.yml` — compile, lint, and test on push/PR.
-- `.github/workflows/daily-monitor.yml` — scheduled daily run at `05:00 UTC` / `08:00 Asia/Riyadh`, plus manual dispatch.
-
-Configure these repository secrets before enabling the daily workflow:
-
-```text
-TELEGRAM_BOT_TOKEN
-TELEGRAM_CHAT_ID
-```
-
-The daily workflow restores and saves `output/seen_tenders.db` through the GitHub Actions cache, then uploads CSVs, logs, the dedup DB, and `run_summary.json` as 30-day artifacts.
+- `.github/workflows/ci.yml` — typecheck, lint, test, and runtime `npm audit` on push/PR (all actions SHA-pinned).
+- `.github/workflows/daily-monitor.yml` — runs at `04:17`, `09:17`, and `14:17 UTC` (~`07:17`, `12:17`, `17:17 Asia/Riyadh`) plus `workflow_dispatch` (including `telegram_test`), publishes `tenders.json` to the `tender-feed` branch, caches `output/seen_tenders.db`, uploads CSV/summary/feed artifacts, and keeps the schedule enabled.

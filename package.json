@@ -1,0 +1,27 @@
+{
+  "name": "ksa-ev-tender-monitor",
+  "version": "2.0.0",
+  "description": "Daily monitoring of Saudi Arabia EV-related tenders for Climatech Charger and EVS",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests",
+    "test": "npm run build && node --no-warnings=ExperimentalWarning --test dist/tests/*.test.js",
+    "start": "node --no-warnings=ExperimentalWarning dist/src/cli.js"
+  },
+  "dependencies": {
+    "node-html-parser": "^9.0.22",
+    "yaml": "^2.7.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.25.0",
+    "@types/node": "^22.15.0",
+    "eslint": "^9.25.0",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.31.0"
+  }
+}
