@@ -43,6 +43,8 @@ negative:
   - شواحن جوال
   - شاحن لاسلكي
   - شواحن لاسلكي
+  - مولد كهربائي
+  - مولدات كهربائية
 
 # ---------------------------------------------------------------------------
 # Climatech Charger — chargers, installation, infrastructure, CPO
@@ -278,8 +280,6 @@ evs:
     - electric trucks
 
   ev_anchors_ar:
-    - كهربائي
-    - كهربائية
     - مركبة كهربائية
     - مركبات كهربائية
     - المركبات الكهربائية
@@ -458,14 +458,3 @@ general_ev:
   - عربات كهربائية      # electric carts (live Etimad title, Aug 2026)
   - عربة كهربائية
   - electric cart
-
-sources:
-  tendersinfo_queries:
-    - ev charging station
-    - charge point operator
-    - charge point management system
-    - charging network
-    - electric vehicle maintenance
-    - electric bus maintenance
-    - electric truck maintenance
-    - ev battery diagnostics
