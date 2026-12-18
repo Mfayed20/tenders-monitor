@@ -36,6 +36,13 @@ export class UnsafeUrlError extends Error {
   }
 }
 
+export class TooManyRedirectsError extends Error {
+  constructor(url: string, maxRedirects: number) {
+    super(`Exceeded maximum redirects (${maxRedirects}) for ${url}`);
+    this.name = "TooManyRedirectsError";
+  }
+}
+
 export class CookieJar {
   private readonly cookies = new Map<string, string>();
 
@@ -224,7 +231,7 @@ async function fetchOnceWithSafeRedirects(url: string, opts: SafeFetchOptions): 
       if (location) {
         await response.body?.cancel().catch(() => {});
         if (hop === maxRedirects) {
-          throw new Error(`Exceeded maximum redirects (${maxRedirects}) for ${redactSecret(url, opts.secretToRedact)}`);
+          throw new TooManyRedirectsError(redactSecret(url, opts.secretToRedact), maxRedirects);
         }
         const nextUrl = new URL(location, validated).toString();
         assertSafeHttpsUrl(nextUrl, opts.allowedHosts, opts.secretToRedact);
@@ -247,7 +254,12 @@ async function fetchOnceWithSafeRedirects(url: string, opts: SafeFetchOptions): 
       const safeUrl = redactSecret(validated.toString(), opts.secretToRedact);
       const text = await readTextCapped(response, safeUrl, maxBytes);
       if (!response.ok) {
-        throw new HttpStatusError(response.status, safeUrl, text, response.headers);
+        throw new HttpStatusError(
+          response.status,
+          safeUrl,
+          redactSecret(text, opts.secretToRedact),
+          response.headers,
+        );
       }
       return {
         url: validated.toString(),
@@ -261,6 +273,15 @@ async function fetchOnceWithSafeRedirects(url: string, opts: SafeFetchOptions): 
   }
 
   throw new Error(`Unexpected redirect termination for ${redactSecret(url, opts.secretToRedact)}`);
+}
+
+function redactThrownError(err: unknown, secret?: string): unknown {
+  if (!secret || !(err instanceof Error) || !err.message.includes(secret)) {
+    return err;
+  }
+  const sanitized = new Error(redactSecret(err.message, secret));
+  sanitized.name = err.name;
+  return sanitized;
 }
 
 /**
@@ -280,7 +301,11 @@ export async function safeFetchText(url: string, opts: SafeFetchOptions): Promis
     try {
       return await fetchOnceWithSafeRedirects(url, opts);
     } catch (err) {
-      if (err instanceof UnsafeUrlError || err instanceof ResponseTooLargeError) {
+      if (
+        err instanceof UnsafeUrlError ||
+        err instanceof ResponseTooLargeError ||
+        err instanceof TooManyRedirectsError
+      ) {
         throw err;
       }
       if (err instanceof HttpStatusError) {
@@ -302,7 +327,7 @@ export async function safeFetchText(url: string, opts: SafeFetchOptions): Promis
       }
 
       if (attempt >= maxAttempts) {
-        throw err;
+        throw redactThrownError(err, opts.secretToRedact);
       }
       let waitMs = delayMs;
       if (jitter && waitMs > 0) {

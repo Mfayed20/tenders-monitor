@@ -9,6 +9,7 @@ export const KEEP_DAYS = 60;
 export const CLOSED_GRACE_DAYS = 3;
 
 const ETIMAD_EXTRA_STRING_KEYS = ["tender_type", "questions_by", "opens", "branch"] as const;
+const HTTPS_URL_RE = /^https:\/\/[^\s]+$/;
 
 export function tenderKey(site: string, refNumber: string, link: string): string {
   return `${site}:${(refNumber || link || "").trim()}`.slice(0, 300);
@@ -20,13 +21,14 @@ export function buildFeedEntry(row: TenderRow, now: Date, rawOverride?: Tender):
   const rawRef = source?.refNumber || (row.refNumber === "N/A" ? "" : row.refNumber);
   const titleSrc = source?.title ?? row.title;
   const descSrc = source?.description ?? row.description ?? "";
+  const safeLink = HTTPS_URL_RE.test(row.link) ? row.link : "";
 
   const entry: FeedTender = {
-    key: tenderKey(row.site, rawRef, row.link),
+    key: tenderKey(row.site, rawRef, safeLink),
     site: row.site,
     ref: rawRef,
     title: titleSrc.replace(/\s+/g, " ").trim().slice(0, 500),
-    link: row.link,
+    link: safeLink,
     published: source?.publishDate ? formatKsaIso(source.publishDate) : "",
     closes: source?.closeDate ? formatKsaIso(source.closeDate) : "",
     company: row.companyMatch,
@@ -85,7 +87,14 @@ export function mergeFeed(
     kept.push(item);
   }
 
-  return kept.sort((a, b) => (b.first_seen || "").localeCompare(a.first_seen || ""));
+  return kept.sort((a, b) => {
+    const aMs = parseIsoMs(a.first_seen);
+    const bMs = parseIsoMs(b.first_seen);
+    if (aMs !== null && bMs !== null && aMs !== bMs) {
+      return bMs - aMs;
+    }
+    return (b.first_seen || "").localeCompare(a.first_seen || "");
+  });
 }
 
 export function readFeed(feedPath: string, logger?: Logger): FeedTender[] {

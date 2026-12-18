@@ -20,7 +20,7 @@ const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
 
 export function csvSafeValue(value: string | number): string {
   const str = String(value);
-  return FORMULA_PREFIX_RE.test(str.trimStart()) ? `'${str}` : str;
+  return FORMULA_PREFIX_RE.test(str.replace(/^ +/, "")) || FORMULA_PREFIX_RE.test(str.trimStart()) ? `'${str}` : str;
 }
 
 function escapeCsvCell(value: string | number): string {

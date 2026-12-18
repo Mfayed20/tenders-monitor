@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { parseCliArgs, settingsFromArgs } from "../src/cli.js";
-import { writeCsv } from "../src/csv.js";
+import { csvSafeValue, writeCsv } from "../src/csv.js";
 import { DedupStore } from "../src/dedup.js";
 import { PROJECT_ROOT, type RuntimeSettings, type ScraperRunStats, type Tender, type TenderRow } from "../src/models.js";
 import { executeRun, executeTelegramTest, partitionTenders, runScrapers } from "../src/pipeline.js";
@@ -61,14 +61,14 @@ describe("CLI settings and workflow schedule", () => {
 });
 
 describe("pipeline filtering, CSV, concurrency, and execution lifecycle", () => {
-  it("keeps unreadable/missing dates, keeps open/today-closing tenders, and drops closed/old tenders", () => {
-    const now = new Date("2026-12-18T12:00:00Z"); // 15:00 KSA
+  it("keeps unreadable/missing dates, keeps open/today-closing tenders until 23:59:59 KSA, and drops closed/old/future tenders", () => {
+    const now = new Date("2026-12-18T20:59:58Z"); // 23:59:58 KSA on 2026-12-18
     const todayMidnightKsa = new Date("2026-12-17T21:00:00Z"); // 2026-12-18 00:00 KSA
 
     const tenders: Tender[] = [
       evTender("unreadable", { publishDateRaw: "04/05/2026", closeDate: new Date(now.getTime() + 7 * 86400_000) }),
       evTender("missing"),
-      evTender("today", { publishDate: new Date(now.getTime() - 3 * 86400_000), closeDate: todayMidnightKsa }),
+      evTender("today-open", { publishDate: new Date(now.getTime() - 3 * 86400_000), closeDate: todayMidnightKsa }),
       evTender("closed", {
         publishDate: new Date(now.getTime() - 5 * 86400_000),
         closeDate: new Date(now.getTime() - 25 * 3600_000),
@@ -77,51 +77,89 @@ describe("pipeline filtering, CSV, concurrency, and execution lifecycle", () => 
         publishDate: new Date(now.getTime() - 45 * 86400_000),
         closeDate: new Date(now.getTime() + 5 * 86400_000),
       }),
+      evTender("future-pub", {
+        publishDate: new Date(now.getTime() + 48 * 3600_000),
+      }),
     ];
 
     const { matched, diagnostics } = partitionTenders(tenders, { useDedup: false, now });
     assert.deepEqual(
       matched.map((m) => m.refNumber),
-      ["unreadable", "missing", "today"],
+      ["unreadable", "missing", "today-open"],
     );
     assert.equal(diagnostics.rejectCounts.get("Etimad")?.get("already_closed"), 1);
     assert.equal(diagnostics.rejectCounts.get("Etimad")?.get("publish_window"), 1);
+    assert.equal(diagnostics.rejectCounts.get("Etimad")?.get("future_publish_date"), 1);
+
+    // Two seconds later (2026-12-19 00:00:00 KSA), todayMidnightKsa is now closed.
+    const nextDayKsa = new Date("2026-12-18T21:00:00Z");
+    const afterMidnight = partitionTenders(
+      [evTender("today-closed", { publishDate: new Date(now.getTime() - 3 * 86400_000), closeDate: todayMidnightKsa })],
+      { useDedup: false, now: nextDayKsa },
+    );
+    assert.equal(afterMidnight.matched.length, 0);
+    assert.equal(afterMidnight.diagnostics.rejectCounts.get("Etimad")?.get("already_closed"), 1);
   });
 
-  it("overwrites daily CSV snapshot, preserves master CSV, and neutralizes formula prefixes", () => {
+  it("neutralizes all CSV formula injection prefixes (=, +, -, @, tab, CR, with or without leading whitespace) and preserves master CSV", () => {
+    const dangerousInputs = [
+      "=CMD|' /C calc'!A0",
+      "+2+3",
+      "-1+1",
+      "@SUM(A1:A2)",
+      "\t=1+1",
+      "\tplain-tab",
+      "\r=1+1",
+      "\rplain-cr",
+      "   =HYPERLINK(\"http://evil\")",
+      "  +1+2",
+      "  -1+2",
+      "  @SUM(1,2)",
+      "  \t=CMD()",
+      "  \tleading-space-tab",
+      "\n=1+1",
+    ];
+    for (const raw of dangerousInputs) {
+      const safe = csvSafeValue(raw);
+      assert.equal(safe, `'${raw}`, `Expected formula prefix neutralization for ${JSON.stringify(raw)}`);
+    }
+    assert.equal(csvSafeValue("Normal EV charger title"), "Normal EV charger title");
+
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "csv-test-"));
     try {
       const row: TenderRow = {
         site: "Etimad",
-        title: "=EV charging station rollout",
-        refNumber: "ETM-003",
+        title: '  =EV "charging", station',
+        refNumber: "\tETM-003",
         publishDate: "2026-04-05",
         closeDate: "2026-04-10",
         daysLeft: 5,
         link: "https://tenders.etimad.sa/x",
         companyMatch: "Climatech",
         matchedKeywords: "charging station",
-        description: "Public charging deployment.",
-        dedupTitle: "=EV charging station rollout",
-        dedupRefNumber: "ETM-003",
+        description: "@SUM(1,2)\r\nnext line",
+        dedupTitle: '  =EV "charging", station',
+        dedupRefNumber: "\tETM-003",
       };
 
       writeCsv([row], "2026-04-05", tmpDir);
       const daily = fs.readFileSync(path.join(tmpDir, "tenders_2026-04-05.csv"), "utf8");
       const master = fs.readFileSync(path.join(tmpDir, "all_tenders.csv"), "utf8");
-      assert.ok(daily.includes("'=EV charging station rollout"));
-      assert.equal(daily.trim().split("\n").length, 2);
-      assert.equal(master.trim().split("\n").length, 2);
+      assert.equal(daily.startsWith("\uFEFF"), true);
+      assert.ok(daily.includes(`"'  =EV ""charging"", station"`));
+      assert.ok(daily.includes("'\tETM-003"));
+      assert.ok(daily.includes(`"'@SUM(1,2)\r\nnext line"`));
+      assert.equal(master, daily);
 
       writeCsv([], "2026-04-05", tmpDir);
       assert.equal(fs.readFileSync(path.join(tmpDir, "tenders_2026-04-05.csv"), "utf8").trim().split("\n").length, 1);
-      assert.equal(fs.readFileSync(path.join(tmpDir, "all_tenders.csv"), "utf8").trim().split("\n").length, 2);
+      assert.ok(fs.readFileSync(path.join(tmpDir, "all_tenders.csv"), "utf8").includes("'\tETM-003"));
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
 
-  it("runs scrapers concurrently, isolates errors/timeouts, and preserves deterministic order", async () => {
+  it("runs scrapers concurrently, isolates errors/timeouts, flags silent 0-row scrapers, and preserves deterministic order", async () => {
     class SlowOk extends BaseScraper {
       readonly siteName = "SlowOk";
       readonly baseUrl = "https://slow.test";
@@ -138,6 +176,14 @@ describe("pipeline filtering, CSV, concurrency, and execution lifecycle", () => 
       async scrape() {
         await new Promise((r) => setTimeout(r, 80));
         return [evTender("F-1", { site: "FastOk" })];
+      }
+    }
+    class SilentEmpty extends BaseScraper {
+      readonly siteName = "SilentEmpty";
+      readonly baseUrl = "https://empty.test";
+      readonly allowedHosts = ["empty.test"];
+      async scrape() {
+        return [];
       }
     }
     class Crash extends BaseScraper {
@@ -168,9 +214,10 @@ describe("pipeline filtering, CSV, concurrency, and execution lifecycle", () => 
     }
 
     const started = performance.now();
-    const { tenders, stats } = await runScrapers([new SlowOk(), new Crash(), new Handled(), new Hung(), new FastOk()], {
-      timeoutMs: 140,
-    });
+    const { tenders, stats } = await runScrapers(
+      [new SlowOk(), new SilentEmpty(), new Crash(), new Handled(), new Hung(), new FastOk()],
+      { timeoutMs: 140 },
+    );
     const elapsed = performance.now() - started;
 
     assert.deepEqual(
@@ -179,18 +226,19 @@ describe("pipeline filtering, CSV, concurrency, and execution lifecycle", () => 
     );
     assert.deepEqual(
       stats.map((s) => s.site),
-      ["SlowOk", "Crash", "Handled", "Hung", "FastOk"],
+      ["SlowOk", "SilentEmpty", "Crash", "Handled", "Hung", "FastOk"],
     );
-    assert.equal(stats[1]!.fatal, true);
-    assert.equal(stats[2]!.fatal, false);
-    assert.ok(stats[2]!.error.includes("Upstream 503"));
-    assert.equal(stats[3]!.fatal, true);
-    assert.ok(stats[3]!.error.includes("timed out"));
-    // Both 80ms scrapers overlapped alongside the 140ms timeout.
+    assert.equal(stats[1]!.fatal, false);
+    assert.ok(stats[1]!.error.includes("returned no tenders"));
+    assert.equal(stats[2]!.fatal, true);
+    assert.equal(stats[3]!.fatal, false);
+    assert.ok(stats[3]!.error.includes("Upstream 503"));
+    assert.equal(stats[4]!.fatal, true);
+    assert.ok(stats[4]!.error.includes("timed out"));
     assert.ok(elapsed < 260, `Expected concurrent execution <260ms, got ${elapsed}ms`);
   });
 
-  it("defers markSeen on Telegram failure and marks raw title after Telegram success", async () => {
+  it("skips Telegram when matched === 0, defers markSeen on Telegram failure, respects dryRun, and marks raw title after Telegram success", async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "exec-run-"));
     try {
       const dbPath = path.join(tmpDir, "seen_tenders.db");
@@ -212,6 +260,32 @@ describe("pipeline filtering, CSV, concurrency, and execution lifecycle", () => 
         feedPath: null,
       };
 
+      // 0 matched tenders -> telegramSender must NOT be called
+      let calledOnZero = false;
+      const zeroSummary = await executeRun(settings, {
+        scraperRunner: async () => ({
+          tenders: [evTender("NON-EV", { title: "Office furniture cleaning" })],
+          stats: [{ site: "Etimad", rawCount: 1, elapsedSeconds: 0.1, error: "", fatal: false, disabled: false } satisfies ScraperRunStats],
+        }),
+        telegramSender: async () => {
+          calledOnZero = true;
+          return true;
+        },
+      });
+      assert.equal(zeroSummary.totals.matched, 0);
+      assert.equal(calledOnZero, false);
+      assert.equal(zeroSummary.telegram.sent, false);
+
+      // dryRun must not mark seen or append all_tenders.csv
+      const drySummary = await executeRun(
+        { ...settings, dryRun: true, telegramEnabled: false },
+        { scraperRunner: fakeRunner },
+      );
+      assert.equal(drySummary.totals.dedup_marked, 0);
+      assert.equal(new DedupStore(dbPath).isSeen("Etimad", tender.title, tender.refNumber), false);
+      assert.equal(fs.existsSync(path.join(tmpDir, "all_tenders.csv")), false);
+
+      // Telegram failure defers markSeen so next run retries delivery
       const failSummary = await executeRun(settings, {
         scraperRunner: fakeRunner,
         telegramSender: async () => false,
@@ -219,6 +293,7 @@ describe("pipeline filtering, CSV, concurrency, and execution lifecycle", () => 
       assert.equal(failSummary.totals.dedup_marked, 0);
       assert.equal(new DedupStore(dbPath).isSeen("Etimad", tender.title, tender.refNumber), false);
 
+      // Telegram success marks raw title as seen
       const okSummary = await executeRun(settings, {
         scraperRunner: fakeRunner,
         telegramSender: async () => true,

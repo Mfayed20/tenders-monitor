@@ -97,7 +97,7 @@ export function buildMessages(tenders: readonly TenderRow[], dateStr: string): s
   for (const part of parts) {
     if (current.length + part.length + 1 > MAX_MESSAGE_LEN) {
       if (current) messages.push(current);
-      current = part;
+      current = part.trimStart();
     } else {
       current = current ? `${current}\n${part}` : part.trimStart();
     }

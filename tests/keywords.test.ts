@@ -9,21 +9,47 @@ describe("keywords business classification", () => {
     assert.equal(result.company, "");
   });
 
-  it("matches explicit electric vehicle spare parts for EVS", () => {
+  it("rejects live naval fleet electric generator false positive and generic Arabic/English electric motors & generators", () => {
+    const falsePositives: [string, string][] = [
+      [
+        "توريد مولدات كهربائية مركز التموين البحري بالاسطول الشرقي",
+        "القوات البحرية | مركز التموين البحري بالاسطول الشرقي | تجارة قطع الغيار الجديدة | منافسة عامة",
+      ],
+      ["إصلاح محرك كهربائي لسفن الأسطول الشرقي", "القوات البحرية | صيانة وإصلاح"],
+      ["توريد قطع غيار كهربائية للسيارات", "قطع غيار دينمو وإنارة"],
+      ["Preventive maintenance for naval fleet electric generators", "Marine supply center"],
+      ["Supply of spare parts for naval fleet electric generator set", "Fleet maintenance division"],
+      ["Electric Motor Repair", "Repair and Rehabilitation of an Electric Motor."],
+      ["Website development and mobile application development for customer portal", "Backend analytics and hosting."],
+      ["Battery energy storage system with substation and transformer upgrade", "Cable laying and civil works."],
+    ];
+
+    for (const [title, desc] of falsePositives) {
+      const result = matchTender(title, desc);
+      assert.equal(result.matched, false, `Expected reject for: ${title} (got ${JSON.stringify(result)})`);
+      assert.equal(result.company, "");
+    }
+  });
+
+  it("matches explicit electric vehicle spare parts and diacritic/hamza Arabic variants for EVS", () => {
     const result = matchTender("توريد قطع غيار للمركبات الكهربائية");
     assert.equal(result.matched, true);
     assert.equal(result.company, "EVS");
     assert.ok(result.matchedKeywords.includes("قطع غيار"));
+
+    const diacritics = matchTender("صيانة السيّارات الكهربائيّة وتحديث برمجي لوحدة البطارية");
+    assert.equal(diacritics.matched, true);
+    assert.equal(diacritics.company, "EVS");
   });
 
   it("matches electric fleet maintenance for EVS", () => {
-    const result = matchTender("صيانة أسطول كهربائي");
+    const result = matchTender("صيانة أَسطُول كَهْرَبَائِيّ");
     assert.equal(result.matched, true);
     assert.equal(result.company, "EVS");
     assert.ok(result.matchedKeywords.includes("أسطول كهربائي"));
   });
 
-  it("matches Climatech charging station deployment", () => {
+  it("matches Climatech charging station deployment and real live EV panel / hospital charger tenders", () => {
     const result = matchTender(
       "Supply and installation of EV charging stations",
       "Includes charger installation and commissioning for public parking.",
@@ -33,6 +59,18 @@ describe("keywords business classification", () => {
     assert.ok(
       result.matchedKeywords.includes("charging station") || result.matchedKeywords.includes("charger installation"),
     );
+
+    // Live Etimad tender: electrical panel specifically for EV chargers
+    const panel = matchTender(
+      "توريد وتركيب لوحة كهربائية (خاصة بشواحن السيارات كهربائية) بمستشفى قوى الأمن بمكة المكرمة",
+    );
+    assert.equal(panel.matched, true);
+    assert.equal(panel.company, "Climatech");
+
+    // Layer 3 override: genuine EV charging station with a backup electric generator stays matched
+    const withGen = matchTender("توريد وتركيب محطات شحن للسيارات الكهربائية مع مولد كهربائي احتياطي");
+    assert.equal(withGen.matched, true);
+    assert.equal(withGen.company, "Climatech");
   });
 
   it("matches Climatech consultation and CPMS scope", () => {
@@ -62,17 +100,5 @@ describe("keywords business classification", () => {
     );
     assert.equal(result.matched, true);
     assert.equal(result.company, "Both");
-  });
-
-  it("rejects generic motor repair, software dev, and non-EV BESS", () => {
-    for (const [title, desc] of [
-      ["Electric Motor Repair", "Repair and Rehabilitation of an Electric Motor."],
-      ["Website development and mobile application development for customer portal", "Backend analytics and hosting."],
-      ["Battery energy storage system with substation and transformer upgrade", "Cable laying and civil works."],
-    ]) {
-      const result = matchTender(title!, desc!);
-      assert.equal(result.matched, false, `Expected reject for: ${title}`);
-      assert.equal(result.company, "");
-    }
   });
 });

@@ -25,6 +25,9 @@ const CLIMATECH_TITLES = [
   "تهيئة البنية التحتية للشواحن الكهربائية بقيادة القوات بالرياض المرحلة الأولى",
   "توريد عربات كهربائية لرئاسة أمن الدولة",
   "ﺗﻮرﻳﺪ ﺷﻮاﺣﻦ ﺳﻴﺎرات ﻛﻬﺮﺑﺎﺋﻴﺔ", // Arabic presentation forms seen in live Etimad titles
+  "توريد وتركيب لوحة كهربائية (خاصة بشواحن السيارات كهربائية) بمستشفى قوى الأمن بمكة المكرمة",
+  "H-AH-HR422309 Supply of wall-mounted charging stations with integrated charging cables in the rest area of King Abdulaziz Hospital in Al-Ahsa",
+  "Providing and Installing Tires and Batteries for University Electric Vehicles (Golf)",
 ];
 
 const NOT_CLIMATECH_TITLES = [
@@ -37,6 +40,7 @@ const NOT_CLIMATECH_TITLES = [
   "Battery energy storage system with substation and transformer upgrade",
   "Electric Motor Repair",
   "تركيب مولدات كهربائية",
+  "توريد مولدات كهربائية مركز التموين البحري بالاسطول الشرقي",
   "Freight charges and shipping services",
   "أعمال خرط ولحام قطع ومكائن معدات الشاحنات والسيارات لبلدية محافظة البدائع", // trucks, not chargers
   "صيانة شاحنة نقل وسيارات البلدية",

@@ -40,6 +40,10 @@ export class DedupStore {
       db.exec("PRAGMA busy_timeout = 30000");
       if (!this.initialized) {
         db.exec(SCHEMA_SQL);
+        const cols = db.prepare("PRAGMA table_info(seen)").all() as { name: string }[];
+        if (!cols.some((c) => c.name === "ref_number")) {
+          db.exec("ALTER TABLE seen ADD COLUMN ref_number TEXT");
+        }
         this.initialized = true;
       }
       return fn(db);
