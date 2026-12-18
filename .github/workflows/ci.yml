@@ -3,18 +3,25 @@ name: CI
 on:
   push:
   pull_request:
+  schedule:
+    # Weekly off-the-hour run so newly disclosed npm advisories fail visibly without a PR.
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
 
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -34,5 +41,5 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Audit runtime dependencies
-        run: npm audit --omit=dev
+      - name: Audit dependencies
+        run: npm audit --audit-level=low
