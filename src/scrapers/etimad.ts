@@ -62,8 +62,11 @@ export class EtimadScraper extends BaseScraper {
   }
 
   static encodeStenderId(idString: string): string {
-    // Preserve Etimad base64-like tokens (% * = @) while percent-encoding spaces and unsafe chars.
-    return encodeURIComponent(idString.trim()).replace(/%25/g, "%").replace(/%2A/g, "*").replace(/%3D/g, "=").replace(/%40/g, "@");
+    // Preserve Etimad base64-like tokens (% * = @) while percent-encoding spaces and unsafe chars
+    // in a single pass so existing percent sequences (e.g. %2A, %3D, %40) are never double-unescaped.
+    return idString
+      .trim()
+      .replace(/[^A-Za-z0-9\-_.!~'()*%=@]+/g, (segment) => encodeURIComponent(segment));
   }
 
   static parseApiRecords(text: string): EtimadApiRecord[] {

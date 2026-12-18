@@ -95,6 +95,9 @@ describe("EtimadScraper (plain HTTPS JSON API)", () => {
 
     // Special Etimad token characters (% * = @) stay intact while spaces/+ are encoded
     assert.equal(EtimadScraper.encodeStenderId("abc*@@** 12+3=="), "abc*@@**%2012%2B3==");
+    // Pre-encoded / double-escaped sequences must never be double-unescaped (e.g. %2A stays %2A, not *)
+    assert.equal(EtimadScraper.encodeStenderId("%2A%3D%40%252A"), "%2A%3D%40%252A");
+    assert.equal(EtimadScraper.encodeStenderId("a%2F%3D%40%2A%25b&x=1#frag"), "a%2F%3D%40%2A%25b%26x=1%23frag");
   });
 
   it("paces using X-Rate-Limit-Remaining <= 2 (reset header + 60s fallback), deduplicates across pages, stops at lookback, and preserves cookies", async () => {
