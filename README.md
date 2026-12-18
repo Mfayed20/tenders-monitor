@@ -1,6 +1,6 @@
 # KSA EV Tender Monitor
 
-A fast, zero-browser TypeScript / Node.js 22 monitor that scrapes 9 verified Saudi Arabia tender sources concurrently over plain HTTPS, classifies EV opportunities in Arabic and English, publishes a versioned JSON feed for `climatech-crm`, writes audit CSVs, and sends Telegram alerts.
+A fast, zero-browser TypeScript / Node.js 26 LTS monitor that scrapes 9 verified Saudi Arabia tender sources concurrently over plain HTTPS, classifies EV opportunities in Arabic and English, publishes a versioned JSON feed for `climatech-crm`, writes audit CSVs, and sends Telegram alerts.
 
 Built for two companies:
 - **Climatech Charger** — EV chargers, installation, infrastructure, CPO/CPMS
@@ -32,7 +32,7 @@ Built for two companies:
 
 ## Setup
 
-Requires **Node.js 22.13+**.
+Requires **Node.js 26 LTS**.
 
 ```bash
 npm ci

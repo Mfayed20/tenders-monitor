@@ -160,6 +160,24 @@ describe("EtimadScraper (plain HTTPS JSON API)", () => {
     );
     assert.ok(scraper.runErrors.length > 0);
   });
+
+  it("aborts with schema-drift error when a page has records but zero parse cleanly", async () => {
+    const scraper = new EtimadScraper();
+    scraper.normalBreatherMs = 0;
+    let calls = 0;
+
+    const tenders = await scraper.scrape({
+      sleepImpl: async () => {},
+      fetchImpl: async () => {
+        calls += 1;
+        return new Response(JSON.stringify({ data: [{ unexpectedField: "x" }] }), { status: 200 });
+      },
+    });
+
+    assert.deepEqual(tenders, []);
+    assert.equal(calls, 1);
+    assert.ok(scraper.runErrors.some((e) => e.includes("0 parsed")));
+  });
 });
 
 describe("KSAGateScraper (/data/tenders.json over HTTPS)", () => {
@@ -198,29 +216,33 @@ describe("KSAGateScraper (/data/tenders.json over HTTPS)", () => {
 });
 
 describe("TendersaScraper (robots.txt-compliant /Default.aspx)", () => {
-  it("parses homepage tender cards with day-first publish dates, ids, and publishers", async () => {
+  it("parses tg-latest-list (with DD/MM year rollover) and 2-small Exclusive cards while skipping 1-small regional cards", async () => {
     const fixture = readFixtureText("tendersa_default.html");
     const scraper = new TendersaScraper();
 
     const tenders = await scraper.scrape({
+      now: () => new Date("2026-12-18T12:00:00Z"),
       fetchImpl: async (input) => {
         assert.equal(String(input), "https://www.tendersa.com/Default.aspx");
         return new Response(fixture, { status: 200 });
       },
     });
 
-    assert.equal(tenders.length, 2);
-    assert.equal(tenders[0]!.refNumber, "1465758");
-    assert.equal(tenders[0]!.link, "https://www.tendersa.com/tender/1465758/ev-charging-depot-riyadh");
-    assert.equal(formatKsaDate(tenders[0]!.publishDate), "2026-12-14");
-    assert.equal(tenders[0]!.rawData.agency, "Private Sector");
-    assert.equal(tenders[1]!.refNumber, "1471910");
-    assert.equal(formatKsaDate(tenders[1]!.publishDate), "2026-12-18");
+    // 2 from tg-latest-list + 1 from 2-small Exclusive; 1-small Syria card is skipped.
+    assert.deepEqual(
+      tenders.map((t) => t.refNumber),
+      ["1471910", "1471905", "1465758"],
+    );
+    assert.equal(formatKsaDate(tenders[0]!.publishDate), "2026-12-18");
+    // On 2026-12-18, "31/12" is >7 days in the future so rollover places it in 2025.
+    assert.equal(formatKsaDate(tenders[1]!.publishDate), "2025-12-31");
+    assert.equal(formatKsaDate(tenders[2]!.publishDate), "2026-12-14");
+    assert.equal(tenders[2]!.rawData.agency, "Private Sector");
   });
 });
 
 describe("TendersInfoScraper (country_code=SA + bounded concurrency)", () => {
-  it("sends Saudi filter params, stops at recordsTotal, and bounds concurrent requests", async () => {
+  it("sends Saudi filter params, parses hyphenated dates, stops at recordsTotal, and bounds concurrent requests", async () => {
     const record = readFixtureJson<TendersInfoRecord>("tendersinfo_record.json");
     const fetchedDraws: number[] = [];
     let inFlight = 0;
@@ -263,6 +285,26 @@ describe("TendersInfoScraper (country_code=SA + bounded concurrency)", () => {
       tenders.map((t) => t.refNumber),
       ["TI-1", "TI-2", "TI-3"],
     );
+    assert.equal(formatKsaDate(tenders[0]!.publishDate), "2026-12-15");
+    assert.equal(formatKsaDate(tenders[0]!.closeDate), "2027-01-04");
+  });
+
+  it("stops immediately without fetching pages 2..10 when page 1 fails", async () => {
+    let calls = 0;
+    const scraper = new TendersInfoScraper();
+
+    const tenders = await scraper.scrape({
+      sleepImpl: async () => {},
+      fetchImpl: async () => {
+        calls += 1;
+        return new Response("upstream down", { status: 500 });
+      },
+    });
+
+    assert.deepEqual(tenders, []);
+    // Only page 1 attempted (3 retries max), never pages 2..10.
+    assert.equal(calls, 3);
+    assert.equal(scraper.runErrors.length, 1);
   });
 });
 

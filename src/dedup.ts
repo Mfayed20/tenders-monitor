@@ -21,7 +21,7 @@ export function makeTenderHash(site: string, title: string, refNumber: string): 
 }
 
 /**
- * SQLite deduplication store using Node 22's built-in node:sqlite.
+ * SQLite deduplication store using Node.js's built-in node:sqlite.
  * Keeps SQLite's default rollback journal mode (not WAL) so GitHub Actions' single-file
  * cache of output/seen_tenders.db never loses sidecar -wal/-shm files.
  */

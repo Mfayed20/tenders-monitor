@@ -62,7 +62,7 @@ export class NextBidSaScraper extends BaseScraper {
       try {
         refNumber = new URL(link).searchParams.get("STenderId")?.trim() ?? "";
       } catch {
-        refNumber = "";
+        // leave refNumber empty on malformed query
       }
 
       tenders.push({

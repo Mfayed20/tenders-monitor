@@ -194,13 +194,14 @@ async function fetchOnceWithSafeRedirects(url: string, opts: SafeFetchOptions): 
   let currentUrl = url;
   let currentMethod = opts.method ?? "GET";
   let currentBody = opts.body;
+  let currentHeaders: Record<string, string> = {
+    "User-Agent": DEFAULT_USER_AGENT,
+    ...opts.headers,
+  };
 
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
     const validated = assertSafeHttpsUrl(currentUrl, opts.allowedHosts, opts.secretToRedact);
-    const headers: Record<string, string> = {
-      "User-Agent": DEFAULT_USER_AGENT,
-      ...opts.headers,
-    };
+    const headers: Record<string, string> = { ...currentHeaders };
     const cookieHeader = opts.cookieJar?.toHeader();
     if (cookieHeader && !headers.Cookie && !headers.cookie) {
       headers.Cookie = cookieHeader;
@@ -208,51 +209,55 @@ async function fetchOnceWithSafeRedirects(url: string, opts: SafeFetchOptions): 
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(new Error(`Request timed out after ${timeoutMs}ms`)), timeoutMs);
-    let response: Response;
     try {
-      response = await fetchImpl(validated.toString(), {
+      const response = await fetchImpl(validated.toString(), {
         method: currentMethod,
         headers,
         body: currentBody,
         redirect: "manual",
         signal: controller.signal,
       });
+
+      opts.cookieJar?.storeFromHeaders(response.headers);
+
+      const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
+      if (location) {
+        await response.body?.cancel().catch(() => {});
+        if (hop === maxRedirects) {
+          throw new Error(`Exceeded maximum redirects (${maxRedirects}) for ${redactSecret(url, opts.secretToRedact)}`);
+        }
+        const nextUrl = new URL(location, validated).toString();
+        assertSafeHttpsUrl(nextUrl, opts.allowedHosts, opts.secretToRedact);
+        currentUrl = nextUrl;
+        if (response.status === 303 || ((response.status === 301 || response.status === 302) && currentMethod === "POST")) {
+          currentMethod = "GET";
+          currentBody = undefined;
+          const stripped: Record<string, string> = {};
+          for (const [k, v] of Object.entries(currentHeaders)) {
+            const lower = k.toLowerCase();
+            if (lower !== "content-type" && lower !== "content-length") {
+              stripped[k] = v;
+            }
+          }
+          currentHeaders = stripped;
+        }
+        continue;
+      }
+
+      const safeUrl = redactSecret(validated.toString(), opts.secretToRedact);
+      const text = await readTextCapped(response, safeUrl, maxBytes);
+      if (!response.ok) {
+        throw new HttpStatusError(response.status, safeUrl, text, response.headers);
+      }
+      return {
+        url: validated.toString(),
+        status: response.status,
+        headers: response.headers,
+        text,
+      };
     } finally {
       clearTimeout(timer);
     }
-
-    opts.cookieJar?.storeFromHeaders(response.headers);
-
-    if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get("location");
-      if (!location) {
-        break;
-      }
-      await response.body?.cancel().catch(() => {});
-      if (hop === maxRedirects) {
-        throw new Error(`Exceeded maximum redirects (${maxRedirects}) for ${redactSecret(url, opts.secretToRedact)}`);
-      }
-      const nextUrl = new URL(location, validated).toString();
-      assertSafeHttpsUrl(nextUrl, opts.allowedHosts, opts.secretToRedact);
-      currentUrl = nextUrl;
-      if (response.status === 303 || ((response.status === 301 || response.status === 302) && currentMethod === "POST")) {
-        currentMethod = "GET";
-        currentBody = undefined;
-      }
-      continue;
-    }
-
-    const safeUrl = redactSecret(validated.toString(), opts.secretToRedact);
-    const text = await readTextCapped(response, safeUrl, maxBytes);
-    if (!response.ok) {
-      throw new HttpStatusError(response.status, safeUrl, text, response.headers);
-    }
-    return {
-      url: validated.toString(),
-      status: response.status,
-      headers: response.headers,
-      text,
-    };
   }
 
   throw new Error(`Unexpected redirect termination for ${redactSecret(url, opts.secretToRedact)}`);

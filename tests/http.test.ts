@@ -108,4 +108,36 @@ describe("safeFetchText security and retry guarantees", () => {
     );
     assert.equal(calls, 3); // 2 for /rate-limited + 1 (no retries) for /not-found
   });
+
+  it("turns location-less 3xx into HttpStatusError and strips Content-Type on POST->GET redirects", async () => {
+    await assert.rejects(
+      () =>
+        safeFetchText("https://example.test/no-loc", {
+          allowedHosts: ["example.test"],
+          maxAttempts: 1,
+          fetchImpl: async () => new Response("moved", { status: 302 }),
+        }),
+      (err: unknown) => err instanceof HttpStatusError && err.status === 302,
+    );
+
+    let secondHeaders: Headers | null = null;
+    let secondMethod = "";
+    const res = await safeFetchText("https://example.test/post-redirect", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "a=1",
+      allowedHosts: ["example.test"],
+      fetchImpl: async (input, init) => {
+        if (String(input).endsWith("/post-redirect")) {
+          return new Response(null, { status: 302, headers: { location: "https://example.test/target" } });
+        }
+        secondMethod = init?.method ?? "GET";
+        secondHeaders = new Headers(init?.headers);
+        return new Response("done", { status: 200 });
+      },
+    });
+    assert.equal(res.text, "done");
+    assert.equal(secondMethod, "GET");
+    assert.equal(secondHeaders!.get("content-type"), null);
+  });
 });

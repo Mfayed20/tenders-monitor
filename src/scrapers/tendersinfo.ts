@@ -133,7 +133,7 @@ export class TendersInfoScraper extends BaseScraper {
       }
     }
 
-    const firstHasRows = firstPage === null || (Array.isArray(firstPage.data) && firstPage.data.length > 0);
+    const firstHasRows = firstPage !== null && Array.isArray(firstPage.data) && firstPage.data.length > 0;
     if (totalPages > 1 && firstHasRows) {
       const remainingNums = Array.from({ length: totalPages - 1 }, (_, idx) => idx + 2);
       const rest = await runWithConcurrency(remainingNums, this.maxConcurrency, async (pageNum) => ({

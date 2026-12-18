@@ -65,6 +65,10 @@ describe("climatech-crm tender-feed v1 contract", () => {
       assert.equal(entry.documents_price, 500);
       assert.equal(entry.branch, "قسم المشتريات");
 
+      const fallbackEntry = buildFeedEntry({ ...etimadRows[0]!, refNumber: "N/A", source: undefined }, now);
+      assert.equal(fallbackEntry.ref, "");
+      assert.equal(fallbackEntry.key, `Etimad:${etimadRows[0]!.link}`);
+
       const feedPath = path.join(tmpDir, "feed", "tenders.json");
       writeFeed(
         feedPath,

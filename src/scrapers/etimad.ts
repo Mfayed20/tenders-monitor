@@ -197,9 +197,11 @@ export class EtimadScraper extends BaseScraper {
       }
 
       let oldestMs: number | null = null;
+      let parsedOnPage = 0;
       for (const record of records) {
         const tender = this.parseApiRecord(record);
         if (!tender) continue;
+        parsedOnPage += 1;
         if (tender.publishDate) {
           const ms = tender.publishDate.getTime();
           if (oldestMs === null || ms < oldestMs) oldestMs = ms;
@@ -208,6 +210,14 @@ export class EtimadScraper extends BaseScraper {
         if (seen.has(key)) continue;
         seen.add(key);
         tenders.push(tender);
+      }
+
+      if (parsedOnPage === 0) {
+        this.recordRunError(
+          `Etimad JSON page ${pageNum} returned ${records.length} records but 0 parsed (possible schema change)`,
+        );
+        reachedLookback = true;
+        break;
       }
 
       log.info(

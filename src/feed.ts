@@ -22,7 +22,7 @@ export function buildFeedEntry(row: TenderRow, now: Date, rawOverride?: Tender):
   const descSrc = source?.description ?? row.description ?? "";
 
   const entry: FeedTender = {
-    key: tenderKey(row.site, source?.refNumber ?? row.refNumber, row.link),
+    key: tenderKey(row.site, rawRef, row.link),
     site: row.site,
     ref: rawRef,
     title: titleSrc.replace(/\s+/g, " ").trim().slice(0, 500),

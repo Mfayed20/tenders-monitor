@@ -75,9 +75,9 @@ const YMD_RE = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:\s+(\d{1,2}):(\d{2})(?::(\d
 const NUMERIC_DMY_RE =
   /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM))?)?$/i;
 const MONTH_DAY_YEAR_RE =
-  /^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM))?)?$/i;
+  /^([A-Za-z]+)[\s-]+(\d{1,2}),?[\s-]+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM))?)?$/i;
 const DAY_MONTH_YEAR_RE =
-  /^(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM))?)?$/i;
+  /^(\d{1,2})[\s-]+([A-Za-z]+),?[\s-]+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM))?)?$/i;
 
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : `${n}`;
@@ -149,19 +149,20 @@ export function parseDate(dateStr: string | null | undefined, options?: { allowA
   const isoMatch = ISO_DT_RE.exec(cleaned);
   if (isoMatch) {
     const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]);
+    const day = Number(isoMatch[3]);
+    const hour = Number(isoMatch[4]);
+    const minute = Number(isoMatch[5]);
+    const second = Number(isoMatch[6] ?? 0);
     if (year < 1900) return null;
+    // Validate calendar components so invalid dates like 2026-02-30 never roll over in Date.parse.
+    const validated = buildKsaDate(year, month, day, hour, minute, second);
+    if (!validated) return null;
     if (isoMatch[7]) {
       const parsed = Date.parse(cleaned);
       return Number.isNaN(parsed) ? null : new Date(parsed);
     }
-    return buildKsaDate(
-      year,
-      Number(isoMatch[2]),
-      Number(isoMatch[3]),
-      Number(isoMatch[4]),
-      Number(isoMatch[5]),
-      Number(isoMatch[6] ?? 0),
-    );
+    return validated;
   }
 
   const ymdMatch = YMD_RE.exec(cleaned);

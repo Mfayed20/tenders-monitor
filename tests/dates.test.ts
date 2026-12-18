@@ -39,6 +39,18 @@ describe("dates", () => {
     assert.equal(formatKsaIso(arMorning), "2026-06-14T10:00:00+03:00");
   });
 
+  it("parses hyphenated month-name dates (live TendersInfo format) and rejects invalid ISO calendar dates", () => {
+    const pub = parseDate("24-Nov-2026");
+    const close = parseDate("04-Jan-2027");
+    assert.ok(pub);
+    assert.ok(close);
+    assert.equal(formatKsaDate(pub), "2026-11-24");
+    assert.equal(formatKsaDate(close), "2027-01-04");
+
+    assert.equal(parseDate("2026-02-30T10:00:00Z"), null);
+    assert.equal(parseDate("2026-02-30T10:00:00"), null);
+  });
+
   it("evaluates publish and closing windows conservatively when dates are missing", () => {
     const now = new Date("2026-12-18T12:00:00Z");
     const future = new Date(now.getTime() + 24 * 3600 * 1000);
