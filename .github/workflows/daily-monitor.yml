@@ -64,9 +64,12 @@ jobs:
 
       - name: Restore the CRM feed
         if: ${{ github.event_name != 'workflow_dispatch' || !inputs.telegram_test }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p feed
-          if git fetch --depth=1 origin tender-feed; then
+          auth_header="Authorization: Basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          if git -c "http.https://github.com/.extraheader=${auth_header}" fetch --depth=1 origin tender-feed; then
             git show FETCH_HEAD:tenders.json > feed/tenders.json || rm -f feed/tenders.json
           fi
 
