@@ -1,0 +1,63 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "KSA EV Tender Monitor Renovate policy extending next-jeel/web-platform with a 7-day release age, caret range preservation, TypeScript <7.0.0 hold, and platform automerge for safe minor/patch and actions/* updates.",
+  "extends": [
+    "github>next-jeel/web-platform//renovate/default#v1.24.0"
+  ],
+  "minimumReleaseAge": "7 days",
+  "rangeStrategy": "bump",
+  "automerge": false,
+  "platformAutomerge": true,
+  "vulnerabilityAlerts": {
+    "labels": ["dependencies", "security"],
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null,
+    "automerge": false
+  },
+  "packageRules": [
+    {
+      "description": "Preserve caret ranges in package.json instead of pinning (overrides :pinAllExceptPeerDependencies from the shared preset)",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["dependencies", "devDependencies"],
+      "rangeStrategy": "bump"
+    },
+    {
+      "description": "Hold TypeScript below 7.0.0 while typescript-eslint@8.x requires peer typescript <6.1.0",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7.0.0"
+    },
+    {
+      "description": "Allow @types/node 26.x matching Node 26 LTS in engines and CI (overrides the preset's <25 cap)",
+      "matchDepNames": ["@types/node"],
+      "allowedVersions": "<27"
+    },
+    {
+      "description": "Use GitHub platform automerge for safe npm minor and patch updates after required checks pass (0.x stays manual below)",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm minor and patch updates",
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true
+    },
+    {
+      "description": "Keep npm 0.x minor and patch updates manual because minor bumps can be breaking",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchCurrentVersion": "/^0\\./",
+      "groupName": "npm 0.x minor and patch updates",
+      "automerge": false
+    },
+    {
+      "description": "Use GitHub platform automerge for GitHub-owned actions/* digest, minor, and patch updates after required checks pass",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["digest", "minor", "patch"],
+      "matchPackageNames": ["actions/**"],
+      "groupName": "GitHub Actions digests",
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true
+    }
+  ]
+}
