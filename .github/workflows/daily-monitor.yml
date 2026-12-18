@@ -15,9 +15,7 @@ on:
         default: false
         type: boolean
 
-permissions:
-  contents: write # publishes feed/tenders.json on the tender-feed branch for the CRM
-  actions: write # keeps this schedule switched on (see the last step)
+permissions: {}
 
 concurrency:
   group: daily-tender-monitor
@@ -27,6 +25,9 @@ jobs:
   monitor:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write # publishes feed/tenders.json on the tender-feed branch for the CRM
+      actions: write # keeps this schedule switched on (see the last step)
 
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -39,6 +40,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -84,7 +87,7 @@ jobs:
           git add tenders.json
           git -c user.name="tender-monitor" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Tender feed $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:tender-feed
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:tender-feed
 
       - name: Send Telegram smoke test
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.telegram_test }}
@@ -122,4 +125,4 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/daily-monitor.yml/enable"
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/daily-monitor.yml/enable"
