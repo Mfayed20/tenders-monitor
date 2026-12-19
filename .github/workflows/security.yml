@@ -1,5 +1,14 @@
 name: Security
 
+# Workflow and secret scanning on every pull request, push to master, weekly
+# schedule, and manual dispatch: zizmor audits GitHub Actions workflows and
+# Dependabot configuration, and gitleaks scans git history for committed
+# credentials (added commits on PR/push, full history on weekly/manual runs).
+#
+# Kept inline and synced to next-jeel/web-platform@v1.25.0 because this
+# repository is public and GitHub Actions cannot call reusable workflows in
+# private repositories. Both tools are pinned and verified by SHA-256.
+
 on:
   pull_request:
   push:
@@ -16,8 +25,84 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  security:
-    name: Security
+  workflows:
+    name: Workflow security (zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
-    uses: next-jeel/web-platform/.github/workflows/security.yml@6a73f4f45b3afd2dd133e38ea62ce11eb146797c # v1.25.0
+    env:
+      ZIZMOR_REQUIREMENT: zizmor==1.33.1 --hash=sha256:49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install zizmor
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/zizmor"
+          echo "$ZIZMOR_REQUIREMENT" > "$RUNNER_TEMP/zizmor.txt"
+          "$RUNNER_TEMP/zizmor/bin/pip" install --quiet --no-deps --require-hashes -r "$RUNNER_TEMP/zizmor.txt"
+      # Medium and high findings fail. A finding that is intended is
+      # suppressed where it is, with `# zizmor: ignore[<audit>]` and the reason.
+      - name: Audit the workflows
+        run: '"$RUNNER_TEMP/zizmor/bin/zizmor" --offline --min-severity medium --format github .'
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      GITLEAKS_VERSION: v8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - name: Check out the history
+        id: checkout
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the history again after a stalled fetch
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          version="${GITLEAKS_VERSION#v}"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/${GITLEAKS_VERSION}/gitleaks_${version}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/bin" gitleaks
+      - name: Scan the git history
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          from='' to=''
+          case "$EVENT_NAME" in
+            pull_request) from="$PR_BASE" to="$PR_HEAD" ;;
+            push) from="$PUSH_BEFORE" to="$PUSH_AFTER" ;;
+          esac
+          sha='^[0-9a-f]{40}([0-9a-f]{24})?$'
+          if [[ "$from" =~ $sha && "$to" =~ $sha ]] \
+            && git cat-file -e "$from^{commit}" 2>/dev/null \
+            && git cat-file -e "$to^{commit}" 2>/dev/null; then
+            echo "Scanning the commits in $from..$to"
+            "$RUNNER_TEMP/bin/gitleaks" git --no-banner --redact --exit-code 1 --log-opts="$from..$to" .
+          else
+            echo "Scanning the whole history of every branch"
+            "$RUNNER_TEMP/bin/gitleaks" git --no-banner --redact --exit-code 1 .
+          fi
