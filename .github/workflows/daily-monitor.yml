@@ -51,7 +51,7 @@ jobs:
 
       - name: Install and build
         run: |
-          npm ci
+          npm ci --prefer-offline --no-audit --no-fund
           npm run build
 
       - name: Restore dedup database
@@ -90,7 +90,8 @@ jobs:
           git add tenders.json
           git -c user.name="tender-monitor" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Tender feed $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:tender-feed
+          auth_header="Authorization: Basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=${auth_header}" push -q -f "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:tender-feed
 
       - name: Send Telegram smoke test
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.telegram_test }}
