@@ -1,0 +1,155 @@
+{
+ "version": 1,
+ "generated_at": "2026-12-19T18:23:52.184Z",
+ "status": "ok",
+ "sources": [
+  {
+   "site": "BidDetail",
+   "status": "ok",
+   "raw_count": 46,
+   "matched_count": 0,
+   "error": ""
+  },
+  {
+   "site": "Etimad",
+   "status": "ok",
+   "raw_count": 192,
+   "matched_count": 0,
+   "error": ""
+  },
+  {
+   "site": "GlobalTenders",
+   "status": "ok",
+   "raw_count": 87,
+   "matched_count": 0,
+   "error": ""
+  },
+  {
+   "site": "KSATendersGate",
+   "status": "ok",
+   "raw_count": 1110,
+   "matched_count": 0,
+   "error": ""
+  },
+  {
+   "site": "NextBidSA",
+   "status": "ok",
+   "raw_count": 131,
+   "matched_count": 0,
+   "error": ""
+  },
+  {
+   "site": "SAMGov",
+   "status": "ok",
+   "raw_count": 8,
+   "matched_count": 0,
+   "error": ""
+  },
+  {
+   "site": "TenderSA",
+   "status": "ok",
+   "raw_count": 30,
+   "matched_count": 0,
+   "error": ""
+  },
+  {
+   "site": "TendersInfo",
+   "status": "ok",
+   "raw_count": 250,
+   "matched_count": 0,
+   "error": ""
+  },
+  {
+   "site": "TendersOnTime",
+   "status": "ok",
+   "raw_count": 100,
+   "matched_count": 0,
+   "error": ""
+  }
+ ],
+ "tenders": [
+  {
+   "key": "Etimad:261239003972",
+   "site": "Etimad",
+   "ref": "261239003972",
+   "title": "توريد مولدات كهربائية مركز التموين البحري بالاسطول الشرقي",
+   "link": "https://tenders.etimad.sa/Tender/DetailsForVisitor?STenderId=lZIyoxDlN4D4*@@**0I7PSEndg==",
+   "published": "2026-12-17T15:58:10+03:00",
+   "closes": "2027-01-01T09:59:00+03:00",
+   "company": "EVS",
+   "keywords": "قطع غيار",
+   "agency": "القوات البحرية",
+   "activity": "تجارة قطع الغيار الجديدة",
+   "description": "القوات البحرية | مركز التموين البحري بالاسطول الشرقي | تجارة قطع الغيار الجديدة | منافسة عامة",
+   "first_seen": "2026-12-17T18:53:29.232819+03:00",
+   "tender_type": "منافسة عامة",
+   "questions_by": "2026-12-31T15:58:10+03:00",
+   "opens": "2027-01-02T10:00:00+03:00",
+   "documents_price": 500,
+   "branch": "مركز التموين البحري بالاسطول الشرقي"
+  },
+  {
+   "key": "TendersInfo:541053366",
+   "site": "TendersInfo",
+   "ref": "541053366",
+   "title": "Supply And Installation Of An Electrical Panel (specifically For Electric Car Chargers) At The Security Forces Hospital In Mecca.",
+   "link": "https://www.tendersinfo.com/tenders_details/installation-electrical-panel-security-forces-hospital-541053366",
+   "published": "2026-12-07T00:00:00+03:00",
+   "closes": "2026-12-17T00:00:00+03:00",
+   "company": "Climatech",
+   "keywords": "charger",
+   "agency": "",
+   "activity": "",
+   "description": "Energy, Power And Electrical | Saudi Arabia | Tender Authority:SECURITY FORCES HOSPITAL IN THE MAKKAH REGION",
+   "first_seen": "2026-12-07T18:23:44.754550+03:00"
+  },
+  {
+   "key": "TendersOnTime:153549806",
+   "site": "TendersOnTime",
+   "ref": "153549806",
+   "title": "Supply and Installation of an Electrical Panel (For Electric Car Chargers) at the Security Forces Hospital in Makkah Al-Mukarramah",
+   "link": "https://www.tendersontime.com/tenders-details/supply-and-installation-electrical-panel-for-electric-car-chargers-security-forces-hospital-makkah-926fbee/",
+   "published": "",
+   "closes": "2026-12-17T00:00:00+03:00",
+   "company": "Climatech",
+   "keywords": "charger",
+   "agency": "",
+   "activity": "",
+   "description": "",
+   "first_seen": "2026-12-07T16:32:22.277254+03:00"
+  },
+  {
+   "key": "Etimad:261239000629",
+   "site": "Etimad",
+   "ref": "261239000629",
+   "title": "توريد وتركيب لوحة كهربائية (خاصة بشواحن السيارات كهربائية) بمستشفى قوى الأمن بمكة المكرمة",
+   "link": "https://tenders.etimad.sa/Tender/DetailsForVisitor?STenderId=z85JziI%20oHJKo1vFOeywuw==",
+   "published": "2026-12-07T12:10:27+03:00",
+   "closes": "2026-12-17T09:59:00+03:00",
+   "company": "Climatech",
+   "keywords": "شواحن سيارات, شواحن",
+   "agency": "مستشفى قوى الأمن بمنطقة مكة المكرمة",
+   "activity": "التشغيل والصيانة والنظافة للمنشآت - التشغيل والصيانة",
+   "description": "مستشفى قوى الأمن بمنطقة مكة المكرمة | برنامج مستشفى قوى الأمن بمكة المكرمة | التشغيل والصيانة والنظافة للمنشآت - التشغيل والصيانة | شراء مباشر",
+   "first_seen": "2026-12-07T16:32:22.277254+03:00",
+   "tender_type": "شراء مباشر",
+   "questions_by": "2026-12-16T12:10:27+03:00",
+   "branch": "برنامج مستشفى قوى الأمن بمكة المكرمة"
+  },
+  {
+   "key": "KSATendersGate:https://ksatendersgate.com/tenders/h-ah-hr422309-supply-of-wall-mounted-charging-stations-with-integrated-charging-cables-in-the-rest-area-of-king-abdulaziz-hospital-in-al-ahsa-affiliated-with-the-ministry-of-nationa/",
+   "site": "KSATendersGate",
+   "ref": "",
+   "title": "H-AH-HR422309 Supply of wall-mounted charging stations with integrated charging cables in the rest area of ​​King Abdulaziz Hospital in Al-Ahsa, affiliated with the Ministry of National Guard Health Affairs",
+   "link": "https://ksatendersgate.com/tenders/h-ah-hr422309-supply-of-wall-mounted-charging-stations-with-integrated-charging-cables-in-the-rest-area-of-king-abdulaziz-hospital-in-al-ahsa-affiliated-with-the-ministry-of-nationa/",
+   "published": "2026-10-11T10:46:23+03:00",
+   "closes": "",
+   "company": "Climatech",
+   "keywords": "charging station",
+   "agency": "",
+   "activity": "",
+   "description": "",
+   "first_seen": "2026-10-29T18:06:57.526693+03:00"
+  }
+ ]
+}
