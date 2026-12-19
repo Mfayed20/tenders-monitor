@@ -5,9 +5,9 @@ name: Security
 # Dependabot configuration, and gitleaks scans git history for committed
 # credentials (added commits on PR/push, full history on weekly/manual runs).
 #
-# Both tools are pinned and verified by SHA-256, matching web-platform's
-# security workflow: zizmor by the PyPI wheel's SHA-256, gitleaks by its
-# official Linux x64 release archive SHA-256.
+# Kept inline and synced to next-jeel/web-platform@v1.25.0 because this
+# repository is public and GitHub Actions cannot call reusable workflows in
+# private repositories. Both tools are pinned and verified by SHA-256.
 
 on:
   pull_request:
@@ -32,7 +32,7 @@ jobs:
     permissions:
       contents: read
     env:
-      ZIZMOR_REQUIREMENT: zizmor==1.30.1 --hash=sha256:eee12266b793cb87ad4a7e3af2e72404f8a63e3de5eb099b80bf7b1cfd232a8e
+      ZIZMOR_REQUIREMENT: zizmor==1.33.1 --hash=sha256:49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
